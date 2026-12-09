@@ -1,0 +1,26 @@
+{
+  "task": "SYNTHETIC EXAMPLE - not a real run",
+  "claimed_sha": "1111111111111111111111111111111111111111",
+  "tested_sha": "1111111111111111111111111111111111111111",
+  "required_checks": ["unit tests", "build", "live page check"],
+  "observed": [
+    {
+      "check": "unit tests",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0001/test.log: 48 passed, 0 failed"
+    },
+    {
+      "check": "build",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0001/build.log"
+    },
+    {
+      "check": "live page check",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/checks/page-200.json"
+    }
+  ]
+}

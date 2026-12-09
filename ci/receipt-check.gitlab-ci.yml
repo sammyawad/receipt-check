@@ -1,0 +1,46 @@
+# SatchelSoft receipt check as a GitLab CI/CD job.
+# Paste this job into .gitlab-ci.yml in your project. Put each agent receipt
+# in receipts/<name>.json. Commit repository-owned checks.json as a nonempty
+# JSON array of check names, maintained independently of agent receipts.
+# The job checks receipts/*.json with --expect checks.json and exports derived
+# verdicts to GitLab test results. Only XML is stored, never raw receipts.
+# Batch limits: 20 receipts, 256 KiB each, 2 MiB total. Whole-batch refusals
+# produce no report. It fails with exit 2 for no receipts, invalid checklist,
+# unreadable receipts or exceeded limits; else 1 for incomplete/failed receipts.
+# Exit 0 means every receipt is consistent. It needs no variables or secrets.
+# Reports expire after 1 day (GitLab's keep-latest setting may retain them longer).
+# Page: https://satchelsoft.com/tools/proof-check/
+receipt-check:
+  stage: test
+  image: node:24
+  script:
+    - curl -fsSLO https://satchelsoft.com/tools/receipt-check.mjs
+    - |
+      node -e '
+        const { readFileSync } = require("node:fs");
+        try {
+          const checks = JSON.parse(readFileSync("checks.json", "utf8"));
+          if (!Array.isArray(checks) || checks.length === 0 || checks.length > 25 ||
+              checks.some(n => typeof n !== "string" || !n.trim() || n.trim().length > 80 || /[\r\n,]/.test(n)) ||
+              checks.join("\n").length > 2000) throw new Error("expected 1-25 nonblank check names, at most 80 characters each and 2000 total; no commas or newlines");
+        } catch (e) {
+          console.error("Invalid repository checklist checks.json: " + e.message);
+          process.exit(2);
+        }
+      ' || exit 2
+      set --
+      for f in receipts/*.json; do
+        [ -f "$f" ] || continue
+        set -- "$@" "$f"
+      done
+      if [ "$#" -eq 0 ]; then echo "No receipts/*.json files found."; exit 2; fi
+      worst=0
+      node receipt-check.mjs --batch "$@" --expect checks.json --junit > receipt-check-junit.xml || worst=$?
+      # Do not leave an empty report after a whole-batch refusal.
+      if [ ! -s receipt-check-junit.xml ]; then rm -f receipt-check-junit.xml; fi
+      exit "$worst"
+  artifacts:
+    when: always
+    expire_in: 1 day
+    reports:
+      junit: receipt-check-junit.xml

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://satchelsoft.com/tools/receipt.schema.json",
+  "title": "SatchelSoft agent completion receipt, version 1",
+  "description": "The shape https://satchelsoft.com/tools/proof-check/ reads (rules: /tools/receipt-instructions.txt). Schema-valid means only that the receipt has a shape the check can read. It is not the Consistent verdict: a schema-valid receipt can still be Failed or Incomplete. Absent claimed_sha, tested_sha, sha, outcome or evidence is allowed here; the check reports it as a gap, not a structural error. Unknown keys are allowed and ignored.",
+  "type": "object",
+  "required": ["required_checks"],
+  "properties": {
+    "task": {
+      "description": "Optional short name. The check ignores it."
+    },
+    "claimed_sha": {
+      "$ref": "#/$defs/optional_sha",
+      "description": "The commit the agent says is done. Absent, null or empty is a gap, not an error."
+    },
+    "tested_sha": {
+      "$ref": "#/$defs/optional_sha",
+      "description": "The commit the checks ran on. Absent, null or empty is a gap, not an error."
+    },
+    "required_checks": {
+      "type": "array",
+      "description": "Every check the task requires, including the ones that did not run. Names match observed[].check case-insensitively. An empty list is a gap, not an error.",
+      "items": { "$ref": "#/$defs/name" }
+    },
+    "observed": {
+      "type": ["array", "null"],
+      "description": "One entry per check that ran. Absent or null means nothing was observed: every required check is then a gap.",
+      "items": { "$ref": "#/$defs/observed_entry" }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "description": "A commit SHA: 7 to 64 hex characters (0-9, a-f, either case). Surrounding spaces are trimmed. A shorter SHA matches a longer one that starts with it.",
+      "pattern": "^\\s*[0-9a-fA-F]{7,64}\\s*$"
+    },
+    "optional_sha": {
+      "anyOf": [
+        { "$ref": "#/$defs/sha" },
+        { "type": "null" },
+        { "const": "" }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "A check name with at least one non-space character.",
+      "pattern": "\\S"
+    },
+    "observed_entry": {
+      "type": "object",
+      "required": ["check"],
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/name",
+          "description": "Matches a required check name (case and surrounding spaces are ignored)."
+        },
+        "sha": {
+          "$ref": "#/$defs/optional_sha",
+          "description": "Optional: the commit this check ran on. A pass without it is a gap."
+        },
+        "outcome": {
+          "description": "Read as text, case-insensitive. Passed: success, passed, pass. Failed: failure, failed, fail, error, timed_out. Did not run: skipped, neutral, cancelled, not_run. Any other value, or none, is not a structural error: the check reports no readable outcome, a gap.",
+          "examples": ["success", "failure", "skipped"]
+        },
+        "evidence": {
+          "description": "Optional: a log path, run URL or file name, as text. Leave it out when there is none. A pass without it is a gap, not a structural error.",
+          "examples": ["ci/run-1042/test.log"]
+        }
+      }
+    }
+  }
+}

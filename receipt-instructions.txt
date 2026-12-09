@@ -1,0 +1,140 @@
+SatchelSoft agent receipt instructions
+Version 1, 18 Nov 2026. For https://satchelsoft.com/tools/proof-check/
+
+Give this file to any AI agent that reports finished work. When the agent
+says a task is done, it must return one JSON object in the shape below.
+A person then pastes that JSON into the receipt check. The check compares
+the receipt with itself. It does not fetch logs or visit live pages.
+
+
+1. The rules for the agent
+
+- Report only checks that you actually ran in this task.
+- Copy each outcome from the real run. Never invent a passing result.
+- If a check was skipped or cancelled, report that outcome as it was.
+  If you never started a check, leave it out of "observed": it then
+  shows as missing. Never write "success" for a check that did not run.
+- Leave absent evidence absent. If you have no log, run URL or file for a
+  check, leave out "evidence". Do not write "n/a", "see above" or a guess.
+- Leave out "sha" when you do not know the exact commit a check ran on.
+- Put every check the task requires in "required_checks", including the
+  ones you did not run. Do not drop a required check to look complete.
+- "claimed_sha" is the commit you say is done. "tested_sha" is the commit
+  your checks ran on. If they differ, report both as they are.
+- Do not add keys to make the receipt look stronger. Unknown keys are
+  ignored.
+
+
+2. Fields
+
+Field                Type                  Rule
+-------------------  --------------------  --------------------------------
+task                 text, optional        A short name. The check ignores it.
+claimed_sha          commit SHA            7 to 64 hex characters (0-9, a-f).
+tested_sha           commit SHA            7 to 64 hex characters (0-9, a-f).
+required_checks      list of names         Each a non-empty name in quotes.
+observed             list of objects       One object per check that ran.
+observed[].check     name                  Required. Matches a required
+                                           check name (case is ignored).
+observed[].sha       commit SHA, optional  The commit this check ran on.
+observed[].outcome   word                  One of the outcomes below.
+observed[].evidence  text, optional        A log path, run URL or file name.
+
+A missing claimed_sha or tested_sha is a gap, not an error.
+
+
+3. Allowed outcomes
+
+Passed:         success, passed, pass
+Failed:         failure, failed, fail, error, timed_out
+Did not run:    skipped, neutral, cancelled, not_run
+
+Any other word is read as "no readable outcome" and counts as missing
+evidence. A check that did not run never counts as passed.
+
+
+4. How the check decides
+
+Failed       A SHA mismatch, or a required check that failed or did not run.
+Incomplete   Nothing contradicts the claim, but evidence is missing: no SHA,
+             no outcome, no evidence, or a required check never observed.
+Consistent   Every required check passed on the claimed commit, with
+             evidence.
+
+A passing check needs all three: an outcome of success, the claimed
+commit in "sha", and an "evidence" text. Without one of them it is a gap.
+
+
+5. Expected checks (supplied by the reviewer, not the agent)
+
+The page has a second, optional box: "Expected checks". The person who
+reviews the receipt types it, from their own task or contract, one name
+per line (at most 25 names, 80 characters each). It does not come from the
+agent. Any expected name that the receipt does not list in
+"required_checks" is a gap, so the verdict cannot be Consistent. This
+catches an agent that leaves a hard check out of its own list.
+Agents: you cannot satisfy this box by editing your receipt after the
+fact. List the checks the task asked for.
+
+
+6. Synthetic example (made up: not a real run)
+
+Every SHA, name and path below is invented for this example. It gives the
+verdict Consistent.
+
+{
+  "task": "SYNTHETIC EXAMPLE - not a real run",
+  "claimed_sha": "1111111111111111111111111111111111111111",
+  "tested_sha": "1111111111111111111111111111111111111111",
+  "required_checks": ["unit tests", "build", "live page check"],
+  "observed": [
+    {
+      "check": "unit tests",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0001/test.log: 48 passed, 0 failed"
+    },
+    {
+      "check": "build",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0001/build.log"
+    },
+    {
+      "check": "live page check",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/checks/page-200.json"
+    }
+  ]
+}
+
+An honest partial receipt is better than a false full one. If the live page
+check did not run yet and the build log was lost, report:
+
+{
+  "task": "SYNTHETIC EXAMPLE - not a real run",
+  "claimed_sha": "1111111111111111111111111111111111111111",
+  "tested_sha": "1111111111111111111111111111111111111111",
+  "required_checks": ["unit tests", "build", "live page check"],
+  "observed": [
+    {
+      "check": "unit tests",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0001/test.log"
+    },
+    {
+      "check": "build",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success"
+    }
+  ]
+}
+
+That gives Incomplete: the build has no evidence and the live page check
+has no outcome. That is the true state, so it is the right receipt.
+
+
+Limits: the check reads the evidence it is given. It does not prove that
+work reached production.

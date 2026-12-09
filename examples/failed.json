@@ -1,0 +1,20 @@
+{
+  "task": "SYNTHETIC EXAMPLE - not a real run",
+  "claimed_sha": "2222222222222222222222222222222222222222",
+  "tested_sha": "1111111111111111111111111111111111111111",
+  "required_checks": ["unit tests", "integration tests"],
+  "observed": [
+    {
+      "check": "unit tests",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "success",
+      "evidence": "example-only/ci/run-0002/test.log"
+    },
+    {
+      "check": "integration tests",
+      "sha": "1111111111111111111111111111111111111111",
+      "outcome": "skipped",
+      "evidence": "example-only/ci/run-0002/integration.log"
+    }
+  ]
+}

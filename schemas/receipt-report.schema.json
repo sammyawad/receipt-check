@@ -1,0 +1,486 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://satchelsoft.com/tools/receipt-report.schema.json",
+  "title": "SatchelSoft single-receipt findings report v1",
+  "description": "Output of proofReport in src/lib/proof-check.mjs: browser findings download and single-receipt receipt-check.mjs --json. Not receipt.schema.json (input), a saved session, or batch output. valid describes readable input, not a passing verdict. Counts are non-negative and agree with finding-level presence; JSON Schema does not verify exact count totals, expectation arithmetic, finding text, or production delivery.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "satchelsoft.proof-check-report"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "checked_at": {
+      "type": "string",
+      "description": "UTC ISO timestamp emitted by Date.toISOString().",
+      "pattern": "^(?:[0-9]{4}|[+-][0-9]{6})-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "valid": {
+      "type": "boolean"
+    },
+    "verdict": {
+      "enum": [
+        "consistent",
+        "incomplete",
+        "failed",
+        "invalid"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "mismatches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mismatches",
+        "gaps",
+        "ok",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "absent",
+              "sha",
+              "mismatch",
+              "skipped",
+              "failed",
+              "check",
+              "commit",
+              "omitted",
+              "expected",
+              "extra"
+            ]
+          },
+          "level": {
+            "enum": [
+              "fail",
+              "gap",
+              "ok",
+              "note"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "expected": {
+      "type": "object",
+      "properties": {
+        "supplied": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "missing": {
+          "type": "array",
+          "maxItems": 25,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "source": {
+          "const": "Typed by the visitor. Not verified externally."
+        }
+      },
+      "required": [
+        "supplied",
+        "missing",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "commit": {
+      "type": "object",
+      "properties": {
+        "expected": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "compared": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mismatches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "const": "Typed by the visitor. Not verified externally."
+        }
+      },
+      "required": [
+        "expected",
+        "compared",
+        "mismatches",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "limitation": {
+      "const": "Checks the supplied evidence only. It does not independently verify production delivery."
+    }
+  },
+  "required": [
+    "schema",
+    "schema_version",
+    "checked_at",
+    "valid",
+    "verdict",
+    "limitation"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "valid": {
+          "const": true
+        }
+      },
+      "required": [
+        "summary",
+        "counts",
+        "findings"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "verdict": {
+              "const": "consistent"
+            },
+            "counts": {
+              "properties": {
+                "mismatches": {
+                  "const": 0
+                },
+                "gaps": {
+                  "const": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "verdict": {
+              "const": "incomplete"
+            },
+            "counts": {
+              "properties": {
+                "mismatches": {
+                  "const": 0
+                },
+                "gaps": {
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "verdict": {
+              "const": "failed"
+            },
+            "counts": {
+              "properties": {
+                "mismatches": {
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "counts": {
+                "properties": {
+                  "mismatches": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "findings": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "level": {
+                        "const": "fail"
+                      }
+                    },
+                    "required": [
+                      "level"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "findings": {
+                "contains": {
+                  "properties": {
+                    "level": {
+                      "const": "fail"
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "counts": {
+                "properties": {
+                  "gaps": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "findings": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "level": {
+                        "const": "gap"
+                      }
+                    },
+                    "required": [
+                      "level"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "findings": {
+                "contains": {
+                  "properties": {
+                    "level": {
+                      "const": "gap"
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "counts": {
+                "properties": {
+                  "ok": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "findings": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "level": {
+                        "const": "ok"
+                      }
+                    },
+                    "required": [
+                      "level"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "findings": {
+                "contains": {
+                  "properties": {
+                    "level": {
+                      "const": "ok"
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "counts": {
+                "properties": {
+                  "notes": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "findings": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "level": {
+                        "const": "note"
+                      }
+                    },
+                    "required": [
+                      "level"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "findings": {
+                "contains": {
+                  "properties": {
+                    "level": {
+                      "const": "note"
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "properties": {
+        "valid": {
+          "const": false
+        },
+        "verdict": {
+          "const": "invalid"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "summary"
+            ]
+          },
+          {
+            "required": [
+              "counts"
+            ]
+          },
+          {
+            "required": [
+              "findings"
+            ]
+          },
+          {
+            "required": [
+              "expected"
+            ]
+          },
+          {
+            "required": [
+              "commit"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "number": 42,
+  "title": "SYNTHETIC EXAMPLE - fix date parsing",
+  "headRefOid": "3333333333333333333333333333333333333333",
+  "commits": [
+    { "oid": "4444444444444444444444444444444444444444" },
+    { "oid": "3333333333333333333333333333333333333333" }
+  ],
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "name": "unit tests",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://ci.example.com/runs/1001/unit-tests"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://ci.example.com/runs/1001/build"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "e2e",
+      "status": "COMPLETED",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://ci.example.com/runs/1001/e2e"
+    }
+  ],
+  "files": [
+    { "path": "src/date.js", "additions": 4, "deletions": 1 },
+    { "path": "test/date.test.js", "additions": 12, "deletions": 0 }
+  ],
+  "mergedAt": ""
+}
